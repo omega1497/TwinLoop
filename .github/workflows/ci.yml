@@ -11,3 +11,4 @@ jobs:
       - run: python twinloop_check.py examples/SortCell_fixed.st --html ''
       - name: buggy example must fail
         run: "! python twinloop_check.py examples/SortCell_buggy.st --html ''"
+      - run: python fault_hunter.py examples/SortCell_robust.st --runs 200

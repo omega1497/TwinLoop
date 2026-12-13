@@ -51,6 +51,20 @@ python twinloop_check.py MyCell.st --map '{"Motor": "ConveyorRun", "EStop": "xEm
 
 Export the program from CODESYS, TwinCAT or TIA Portal (SCL) as text. Supported: `PROGRAM` with `VAR_INPUT/VAR_OUTPUT/VAR`, `BOOL/INT/DINT/REAL/TIME`, `TON/TOF/TP/R_TRIG/F_TRIG/CTU`, `IF/CASE/FOR/WHILE`, comments. Not yet: user-defined function blocks, arrays, structs, strings.
 
+## Hunt for faults nobody thought of
+
+Four hand-written tests only check four cases. The fault hunter generates hundreds of random scenarios (box spacing, rejects, jams, sensor flicker, an e-stop at a random moment), checks six rules at every PLC cycle, and shrinks any failure to the simplest scenario that still breaks the rule.
+
+```
+python fault_hunter.py examples/SortCell_fixed.st --runs 500
+```
+
+`SortCell_fixed.st` passes all four standard tests, yet the hunter finds a case where an e-stop while a box waits at the outfeed makes the jam timer fire, so the line stops for good. `SortCell_robust.st` is the version that survives.
+
+Run it in your browser, no install: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/omega1497/TwinLoop/blob/main/notebooks/fault_hunter.ipynb)
+
+It is systematic random search, reproducible from its seed, not a trained model. A clean run is evidence, not proof.
+
 ## Run it on every commit
 
 `.github/workflows/plc-tests.yml` in your PLC repository:

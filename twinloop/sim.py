@@ -24,7 +24,8 @@ class Box:
 class ConveyorCell:
     n_boxes: int = 20
     spawn_every: float = 2.5
-    faults: dict = field(default_factory=dict)   # see run_tests.py for the keys
+    faults: dict = field(default_factory=dict)   # jam_outfeed, b1_flicker, estop_at, estop_until
+    rejects: list = None  # which boxes are rejects (True/False per box); default: every second box
     t: float = 0.0
     boxes: list = field(default_factory=list)
     spawned: int = 0
@@ -45,7 +46,8 @@ class ConveyorCell:
             "B1_BoxAtPusher": b1,
             "IsReject": bool(at_b1 and at_b1[0].reject),
             "B2_Outfeed": any(b.x >= B2_START for b in self.boxes),
-            "EStop": self.t >= self.faults.get("estop_at", float("inf")),
+            "EStop": self.faults.get("estop_at", float("inf")) <= self.t
+                     < self.faults.get("estop_until", float("inf")),
         }
 
     # ---- PLC outputs drive the actuators ----
@@ -56,7 +58,8 @@ class ConveyorCell:
         self.t += dt
         if self.spawned < self.n_boxes and self.t >= self.spawned * self.spawn_every:
             if not self.boxes or min(b.x for b in self.boxes) > BOX_LEN + 0.05:
-                self.boxes.append(Box(0.0, reject=self.spawned % 2 == 1, idx=self.spawned))
+                rej = self.rejects[self.spawned] if self.rejects else self.spawned % 2 == 1
+                self.boxes.append(Box(0.0, reject=bool(rej), idx=self.spawned))
                 self.spawned += 1
         # pusher clears a box standing at B1
         for b in list(self.boxes):
